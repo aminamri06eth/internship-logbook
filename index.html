@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Internship Logbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f8;--card:#fff;--ink:#17284a;--mute:#5b6a86;--line:#d3dcea;--red:#c8394b;--btn:#2347a8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1626;--card:#18223a;--ink:#e8edf8;--mute:#9dabc8;--line:#2d3a59;--red:#ff7a88;--btn:#4a70d9;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:20px 14px 60px}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.2;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.login{max-width:400px;margin:8vh auto}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--card)}
+input,textarea,.login button{width:100%}
+label{display:block;margin-bottom:10px;font-size:14px;color:var(--mute)}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;color:var(--ink)}
+button{cursor:pointer}
+button.p{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:700}
+button.d{color:var(--red)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--btn);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.between{justify-content:space-between}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.stat b{display:block;font:700 26px 'Bricolage Grotesque',sans-serif}
+.entry{border-left:4px double var(--red);white-space:pre-wrap;overflow-wrap:anywhere}
+.entry small{color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td input,td select{width:auto;padding:5px}
+[hidden]{display:none!important}
+dialog{width:min(560px,94vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:8px;background:#17284a;color:#fff;width:max-content;max-width:92vw;z-index:9}
+#toast.err{background:#a3243a}
+#load{position:fixed;inset:0;background:#0006;display:grid;place-items:center;color:#fff;font-weight:700;z-index:8}
+@media print{.noprint,#toast,#load{display:none!important}body{background:#fff;color:#000}.card{border-color:#999;break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<section id="login" class="card login">
+  <h1>AI Internship Logbook</h1>
+  <div class="row">
+    <button id="tabU" class="p" style="flex:1">User Login (Pelajar)</button>
+    <button id="tabA" style="flex:1">Admin Login</button>
+  </div>
+  <form id="loginForm">
+    <label><span id="lbl">Nombor telefon</span><input id="secret" type="tel" placeholder="0123456789" required></label>
+    <button class="p">Log masuk</button>
+  </form>
+</section>
+
+<section id="user" hidden>
+  <div class="row between"><h2 id="hello"></h2><button class="noprint out">Log Out</button></div>
+  <div class="grid noprint" id="uStats"></div>
+  <div class="row noprint">
+    <button class="p" id="add">Tambah entri</button>
+    <button id="cw">Copy minggu ini</button><button id="ca">Copy semua</button>
+    <button id="pdf">Print / PDF</button><button id="word">Word</button><button id="csv">CSV</button>
+    <select id="sort" aria-label="Susunan"><option value="-1">Terbaru dahulu</option><option value="1">Terlama dahulu</option></select>
+  </div>
+  <div id="logs"></div>
+</section>
+
+<section id="admin" hidden>
+  <div class="row between"><h2>Admin Dashboard</h2><div><button id="refresh">Muat semula</button> <button class="out">Log Out</button></div></div>
+  <div class="grid" id="aStats"></div>
+  <form class="card" id="newUser">
+    <h3>Tambah user baharu</h3>
+    <div class="grid">
+      <label>Nama pelajar<input name="name" required></label>
+      <label>Nombor telefon<input name="phone" type="tel" required></label>
+      <label>Waktu reminder<input name="reminder_time" type="time" value="16:30" required></label>
+      <label>Bahasa<select name="language"><option>BM</option><option>BI</option></select></label>
+      <label>Status<select name="status"><option>active</option><option>trial</option></select></label>
+      <label>Tamat langganan<input name="expires_at" type="date" required></label>
+    </div>
+    <button class="p">Tambah user</button>
+  </form>
+  <div class="card"><h3>Senarai user</h3><div class="scroll"><table><thead><tr><th>Nama<th>Telefon<th>Bahasa<th>Status<th>Reminder<th>Tamat<th></thead><tbody id="users"></tbody></table></div></div>
+  <div class="card"><h3>Pemantauan logbook</h3>
+    <div class="row"><select id="fUser" aria-label="Tapis user"></select><input id="fDate" type="date" aria-label="Tapis tarikh" style="width:auto"></div>
+    <div id="aLogs"></div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <form id="entryForm">
+    <h3>Entri logbook</h3>
+    <label>Tarikh<input type="date" name="log_date" required></label>
+    <label>Catatan asal<textarea name="raw_input" rows="3"></textarea></label>
+    <label>Logbook kemas<textarea name="formatted_log" rows="7"></textarea></label>
+    <button class="p">Simpan</button> <button type="button" id="cancel">Batal</button>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<div id="load" hidden>Sedang memproses…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== ISI DI SINI (Supabase > Project Settings > API) ======
+const SUPABASE_URL = 'https://gmheldrsphdnacdzvsdh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_kg9mRpcxculSPIhR6kL1ZA_Bm3k0n5k';
+// JANGAN letak service_role key atau password admin dalam fail ini.
+// Password admin ditetapkan dalam SQL dan disemak di server.
+// =============================================================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const text = l => l.formatted_log || l.raw_input || '';
+let db, isAdmin = false, secret = '', data = { logs: [], users: [] }, editId = null, timer;
+
+function toast(msg, err) {
+  const t = $('toast');
+  ($('dlg').open ? $('dlg') : document.body).append(t);
+  t.textContent = msg; t.className = err ? 'err' : ''; t.hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => t.hidden = true, 3500);
+}
+
+async function api(action = 'load', payload = {}) {
+  $('load').hidden = false;
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    db ||= supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const args = { p_action: action, p_data: payload, [isAdmin ? 'p_pass' : 'p_phone']: secret };
+    const { data: res, error } = await db.rpc(isAdmin ? 'admin_api' : 'user_api', args);
+    if (error) throw error;
+    data = res;
+    isAdmin ? drawAdmin() : drawUser();
+    return true;
+  } catch (e) {
+    toast(e.message || 'Sambungan gagal. Cuba lagi.', true);
+    if (action !== 'load') isAdmin ? drawAdmin() : drawUser();
+    return false;
+  } finally {
+    $('load').hidden = true;
+    document.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+
+// ---------- Log masuk ----------
+function tab(a) {
+  isAdmin = a;
+  $('tabA').className = a ? 'p' : ''; $('tabU').className = a ? '' : 'p';
+  $('lbl').textContent = a ? 'Password admin' : 'Nombor telefon';
+  Object.assign($('secret'), { type: a ? 'password' : 'tel', placeholder: a ? '' : '0123456789', value: '' });
+}
+$('tabU').onclick = () => tab(false);
+$('tabA').onclick = () => tab(true);
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  secret = $('secret').value.trim();
+  if (await api()) { $('login').hidden = true; $(isAdmin ? 'admin' : 'user').hidden = false; $('secret').value = ''; }
+};
+document.querySelectorAll('.out').forEach(b => b.onclick = () => location.reload());
+
+const stats = a => a.map(([k, v]) => `<div class="card stat">${k}<b>${esc(v)}</b></div>`).join('');
+const sorted = () => [...data.logs].sort((a, b) => a.log_date.localeCompare(b.log_date) * $('sort').value);
+
+// ---------- Pelajar ----------
+function drawUser() {
+  const u = data.user;
+  $('hello').textContent = 'Logbook ' + u.name;
+  $('uStats').innerHTML = stats([['Jumlah rekod', data.logs.length], ['Status', u.status], ['Tamat langganan', u.expires_at || 'Tiada had'], ['Reminder', (u.reminder_time || '-').slice(0, 5)]]);
+  $('logs').innerHTML = sorted().map(l => `<article class="card entry"><h3>${esc(l.log_date)}</h3>${esc(text(l))}
+    <div class="noprint" style="margin-top:10px"><button data-edit="${esc(l.id)}">Edit</button> <button class="d" data-del="${esc(l.id)}">Padam</button></div></article>`).join('')
+    || '<div class="card">Belum ada rekod. Tekan "Tambah entri" untuk mula.</div>';
+}
+$('sort').onchange = drawUser;
+function openEntry(l) {
+  editId = l?.id || null;
+  const f = $('entryForm').elements;
+  f.log_date.value = l?.log_date || iso(new Date());
+  f.raw_input.value = l?.raw_input || '';
+  f.formatted_log.value = l?.formatted_log || '';
+  $('dlg').showModal();
+}
+$('add').onclick = () => openEntry();
+$('cancel').onclick = () => $('dlg').close();
+$('logs').onclick = e => {
+  const { edit, del } = e.target.dataset;
+  if (edit) openEntry(data.logs.find(l => String(l.id) === edit));
+  if (del && confirm('Padam rekod ini? Tindakan ini tidak boleh dibatalkan.'))
+    api('delete', { id: del }).then(ok => ok && toast('Rekod dipadam'));
+};
+$('entryForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target));
+  if (!(v.raw_input + v.formatted_log).trim()) return toast('Isi teks logbook dahulu.', true);
+  if (await api('save', { ...v, id: editId })) { $('dlg').close(); toast('Rekod disimpan'); }
+};
+
+// ---------- Export ----------
+const asText = a => [...a].sort((x, y) => x.log_date.localeCompare(y.log_date)).map(l => `${l.log_date}\n${text(l)}`).join('\n\n');
+async function copy(a) {
+  if (!a.length) return toast('Tiada rekod untuk disalin.', true);
+  try { await navigator.clipboard.writeText(asText(a)); toast(`${a.length} rekod disalin`); }
+  catch { toast('Pelayar menghalang copy. Guna Word atau CSV.', true); }
+}
+$('ca').onclick = () => copy(data.logs);
+$('cw').onclick = () => {
+  const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const start = iso(d); d.setDate(d.getDate() + 6);
+  copy(data.logs.filter(l => l.log_date >= start && l.log_date <= iso(d)));
+};
+function download(content, type, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + content], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('pdf').onclick = () => print();
+$('word').onclick = () => download(`<html><meta charset="utf-8"><h2>${esc($('hello').textContent)}</h2><table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr><th>Tarikh<th>Aktiviti</tr>${sorted().map(l => `<tr><td>${esc(l.log_date)}</td><td>${esc(text(l)).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table></html>`, 'application/msword', 'logbook.doc');
+$('csv').onclick = () => {
+  const q = s => { s = String(s ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  download(['Tarikh,Logbook,Catatan asal', ...sorted().map(l => [l.log_date, text(l), l.raw_input].map(q).join(','))].join('\r\n'), 'text/csv', 'logbook.csv');
+};
+
+// ---------- Admin ----------
+function drawAdmin() {
+  const today = iso(new Date());
+  const live = u => ['active', 'trial'].includes(u.status) && (!u.expires_at || u.expires_at >= today);
+  $('aStats').innerHTML = stats([['User berdaftar', data.users.length], ['User aktif', data.users.filter(live).length], ['Entri logbook', data.logs.length]]);
+  $('users').innerHTML = data.users.map(u => `<tr data-id="${esc(u.id)}"><td>${esc(u.name)}<td>${esc(u.phone)}<td>${esc(u.language)}
+    <td><select name="status">${['active', 'trial', 'paused', 'expired'].map(s => `<option ${s === u.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <td><input type="time" name="reminder_time" value="${esc((u.reminder_time || '').slice(0, 5))}">
+    <td><input type="date" name="expires_at" value="${esc(u.expires_at)}">
+    <td><button class="d">Padam</button>`).join('') || '<tr><td colspan="7">Belum ada user.';
+  const sel = $('fUser').value;
+  $('fUser').innerHTML = '<option value="">Semua user</option>' + data.users.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+  $('fUser').value = sel;
+  drawAdminLogs();
+}
+function drawAdminLogs() {
+  const u = $('fUser').value, d = $('fDate').value;
+  const names = Object.fromEntries(data.users.map(x => [x.id, x.name]));
+  const list = data.logs.filter(l => (!u || String(l.user_id) === u) && (!d || l.log_date === d));
+  $('aLogs').innerHTML = list.slice(0, 100).map(l => `<article class="card entry"><b>${esc(names[l.user_id])}</b> <small>${esc(l.log_date)}</small>\n${esc(text(l))}</article>`).join('') || 'Tiada rekod untuk tapisan ini.';
+  if (list.length > 100) $('aLogs').append('100 rekod pertama dipaparkan. Tapis untuk lihat yang lain.');
+}
+$('fUser').onchange = $('fDate').onchange = drawAdminLogs;
+$('refresh').onclick = () => api();
+$('newUser').onsubmit = async e => {
+  e.preventDefault();
+  if (await api('add_user', Object.fromEntries(new FormData(e.target)))) { e.target.reset(); toast('User ditambah'); }
+};
+$('users').onchange = async e => {
+  const { name, value } = e.target;
+  if (await api('update_user', { id: e.target.closest('tr').dataset.id, [name]: value })) toast('User dikemas kini');
+};
+$('users').onclick = async e => {
+  if (!e.target.matches('button')) return;
+  const id = e.target.closest('tr').dataset.id;
+  if (confirm('Padam user ini BERSAMA semua logbooknya?') && await api('delete_user', { id })) toast('User dipadam');
+};
+</script>
+</body>
+</html>
